@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Oliver — ATS Resume Optimizer</title>
+    <meta name="description" content="Extract exact ATS keywords from job descriptions, score your resume, and get AI-powered rewrite suggestions." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  </head>
+  <body>
+
+    <!-- ── Header ─────────────────────────────────────────────────────── -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="brand-mark">O</div>
+        <span class="brand-name">Oliver</span>
+        <span class="brand-tag">ATS Optimizer</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-ghost" id="settingsBtn">⚙ Settings</button>
+        <button class="btn-primary" id="exportBtn">↓ Export PDF</button>
+      </div>
+    </header>
+
+    <!-- ── Settings Modal ─────────────────────────────────────────────── -->
+    <div class="modal-overlay" id="settingsModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="modal-header">
+          <h2 id="settingsTitle">Settings</h2>
+          <button class="btn-icon" id="closeSettingsBtn" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <label class="form-label" for="apiKeyInput">
+            OpenAI API Key
+            <span class="badge-opt">optional</span>
+          </label>
+          <p class="form-hint">Used for AI rewrite suggestions. Stored only in your browser's localStorage — never sent anywhere except OpenAI.</p>
+          <input type="password" id="apiKeyInput" class="form-input" placeholder="sk-…" autocomplete="off" />
+          <div class="modal-footer">
+            <button class="btn-ghost" id="closeSettingsBtn2" onclick="document.getElementById('settingsModal').classList.remove('active')">Cancel</button>
+            <button class="btn-primary" id="saveSettingsBtn">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Main Workspace ─────────────────────────────────────────────── -->
+    <main class="workspace">
+
+      <!-- Left: Job Description -->
+      <section class="panel panel-jd" aria-label="Job Description">
+        <div class="panel-header">
+          <h2 class="panel-title">Job Description</h2>
+          <button class="btn-sm" id="clearJdBtn">Clear</button>
+        </div>
+
+        <textarea
+          id="jdInput"
+          class="jd-textarea"
+          placeholder="Paste the full job description here…&#10;&#10;The more complete the JD, the better the keyword extraction."
+          spellcheck="false"
+        ></textarea>
+
+        <button class="btn-analyze" id="analyzeBtn">
+          <span>⚡</span> Analyze Job Description
+        </button>
+
+        <!-- Keyword results (hidden until analyzed) -->
+        <div id="keywordResults" style="display:none">
+          <div class="kw-group">
+            <div class="kw-group-header">
+              <span class="kw-label kw-tech">Hard Skills &amp; Technologies</span>
+              <span class="kw-count" id="countHard">0</span>
+            </div>
+            <div class="kw-pills" id="pillsHard"></div>
+          </div>
+
+          <div class="kw-group">
+            <div class="kw-group-header">
+              <span class="kw-label kw-soft">Soft Skills</span>
+              <span class="kw-count" id="countSoft">0</span>
+            </div>
+            <div class="kw-pills" id="pillsSoft"></div>
+          </div>
+
+          <div class="kw-group">
+            <div class="kw-group-header">
+              <span class="kw-label kw-verb">Action Verbs</span>
+              <span class="kw-count" id="countVerb">0</span>
+            </div>
+            <div class="kw-pills" id="pillsVerb"></div>
+          </div>
+
+          <div class="kw-group">
+            <div class="kw-group-header">
+              <span class="kw-label kw-industry">Industry Terms</span>
+              <span class="kw-count" id="countIndustry">0</span>
+            </div>
+            <div class="kw-pills" id="pillsIndustry"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center: Resume Editor -->
+      <section class="panel panel-resume" aria-label="Resume Editor">
+        <div class="panel-header">
+          <h2 class="panel-title">Resume</h2>
+          <div class="toolbar">
+            <button class="tb-btn" data-cmd="bold" title="Bold (⌘B)"><strong>B</strong></button>
+            <button class="tb-btn" data-cmd="italic" title="Italic (⌘I)"><em>I</em></button>
+            <button class="tb-btn" data-cmd="underline" title="Underline (⌘U)"><u>U</u></button>
+            <button class="tb-btn" data-cmd="insertUnorderedList" title="Bullet list">≡</button>
+            <div class="tb-sep"></div>
+            <button class="tb-btn load-btn" id="loadResumeBtn" title="Load .txt file">↑ Load</button>
+            <button class="tb-btn" id="clearResumeBtn" title="Clear editor">✕</button>
+          </div>
+        </div>
+
+        <!-- The actual resume paper -->
+        <div class="resume-scroll-area">
+          <div
+            id="resumeEditor"
+            class="resume-editor"
+            contenteditable="true"
+            spellcheck="true"
+            aria-label="Resume editor"
+          >
+            <div class="r-name">Your Full Name</div>
+            <div class="r-contact">your@email.com · (555) 000-0000 · linkedin.com/in/you · github.com/you</div>
+
+            <div class="r-section">
+              <div class="r-section-title">Summary</div>
+              <p>Results-driven engineer with [X] years of experience building scalable systems. Proven track record of shipping high-impact features in fast-paced environments. Passionate about developer experience and data-driven decision making.</p>
+            </div>
+
+            <div class="r-section">
+              <div class="r-section-title">Experience</div>
+
+              <div class="r-job">
+                <div class="r-job-header">
+                  <span class="r-job-title">Senior Software Engineer</span>
+                  <span class="r-job-dates">Jan 2022 – Present</span>
+                </div>
+                <div class="r-job-company">Company Name · City, ST</div>
+                <ul>
+                  <li>Led development of a microservices-based platform serving 2M+ users, improving latency by 40%</li>
+                  <li>Architected CI/CD pipelines with GitHub Actions and Docker, reducing deployment time by 60%</li>
+                  <li>Mentored 3 engineers and drove adoption of TypeScript and React across the frontend team</li>
+                </ul>
+              </div>
+
+              <div class="r-job">
+                <div class="r-job-header">
+                  <span class="r-job-title">Software Engineer</span>
+                  <span class="r-job-dates">Jun 2019 – Dec 2021</span>
+                </div>
+                <div class="r-job-company">Previous Company · City, ST</div>
+                <ul>
+                  <li>Built RESTful APIs with Python and FastAPI, handling 50k requests/day</li>
+                  <li>Migrated legacy PostgreSQL queries to optimized ORM layer, cutting query time by 35%</li>
+                  <li>Collaborated cross-functionally with product and design to ship 12 features in 6 months</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="r-section">
+              <div class="r-section-title">Education</div>
+              <div class="r-job-header">
+                <span class="r-job-title">B.S. Computer Science</span>
+                <span class="r-job-dates">2019</span>
+              </div>
+              <div class="r-job-company">University Name</div>
+            </div>
+
+            <div class="r-section">
+              <div class="r-section-title">Skills</div>
+              <p><strong>Languages:</strong> Python, TypeScript, JavaScript, Go, SQL</p>
+              <p><strong>Frameworks:</strong> React, FastAPI, Node.js, Django</p>
+              <p><strong>Infrastructure:</strong> AWS, Docker, Kubernetes, Terraform, PostgreSQL, Redis</p>
+              <p><strong>Practices:</strong> Agile, CI/CD, System Design, Code Review, TDD</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: ATS Analysis -->
+      <section class="panel panel-ats" aria-label="ATS Analysis">
+        <div class="panel-header">
+          <h2 class="panel-title">ATS Score</h2>
+        </div>
+
+        <!-- Score ring -->
+        <div class="score-wrap">
+          <div id="scorePlaceholder" class="score-placeholder">
+            <div class="placeholder-icon">📄</div>
+            <p>Analyze a job description to see your ATS match score</p>
+          </div>
+
+          <div id="scoreContent" class="score-content" style="display:none">
+            <div class="ring-wrap">
+              <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#6366f1" />
+                    <stop offset="100%" stop-color="#8b5cf6" />
+                  </linearGradient>
+                </defs>
+                <circle class="ring-bg" cx="60" cy="60" r="50" />
+                <circle
+                  class="ring-fill"
+                  id="ringFill"
+                  cx="60" cy="60" r="50"
+                  transform="rotate(-90 60 60)"
+                  stroke-dasharray="314.16"
+                  stroke-dashoffset="314.16"
+                />
+              </svg>
+              <div class="ring-center">
+                <span class="score-number" id="scoreNumber">0</span>
+                <span class="score-pct">%</span>
+              </div>
+            </div>
+            <div class="score-meta">
+              <div class="score-grade" id="scoreGrade">—</div>
+              <div class="score-stats" id="matchStats">0 / 0 keywords</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown tabs -->
+        <div id="atsBreakdown" class="ats-breakdown" style="display:none">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="missing">Missing</button>
+            <button class="tab-btn" data-tab="matched">Matched</button>
+            <button class="tab-btn" data-tab="suggestions">AI Rewrites</button>
+          </div>
+
+          <div class="tab-pane active" id="tab-missing">
+            <p class="tab-hint">Click any keyword to generate AI suggestions for it.</p>
+            <div class="kw-pills" id="missingList"></div>
+          </div>
+
+          <div class="tab-pane" id="tab-matched">
+            <div class="kw-pills" id="matchedList"></div>
+          </div>
+
+          <div class="tab-pane" id="tab-suggestions">
+            <div id="suggestionHint" class="tab-hint">
+              Click a missing keyword in the "Missing" tab, or select text in your resume, then generate suggestions below.
+            </div>
+
+            <div id="noApiHint" class="api-hint">
+              ⚠ Add your OpenAI API key in <button class="link-btn" onclick="document.getElementById('settingsBtn').click()">Settings</button> to enable AI rewrites.
+            </div>
+
+            <div id="suggestControls" class="suggest-controls" style="display:none">
+              <div class="target-kw-row">
+                <span class="target-kw-label">Targeting:</span>
+                <span class="target-kw-chip" id="targetKeywordDisplay">—</span>
+              </div>
+              <p class="tab-hint">Optionally select a bullet in your resume to rewrite it, then click Generate.</p>
+              <button class="btn-analyze" id="suggestBtn">✨ Generate Suggestions</button>
+            </div>
+
+            <div id="suggestionItems"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" accept=".txt,.md,.text" hidden />
+
+    <script src="bundle.js"></script>
+  </body>
+</html>

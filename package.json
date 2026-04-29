@@ -1,0 +1,9 @@
+{
+  "name": "oliver",
+  "version": "1.0.0",
+  "description": "ATS Resume Optimizer — extract keywords, score your resume, get AI rewrites",
+  "scripts": {
+    "dev": "bun run build.ts",
+    "build": "bun build src/main.ts --outfile bundle.js --target browser --minify"
+  }
+}
